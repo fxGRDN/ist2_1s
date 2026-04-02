@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <title>Oscylator</title>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <!-- <link rel="stylesheet" type="text/css" href="css/xxxxxxx.css" /> -->
+  <style>
+    .mtoplg {
+      margin-top: 50px;
+    }
+
+    .channels {
+      margin-top: 25px;
+    }
+  </style>
+</head>
+
+<body style="padding: 20px;">
+
+<!--
+ --- materiały o JS:
+--- https://2ality.com/2025/08/learning-web-dev-toc.html
+--- https://www.youtube.com/playlist?list=PLlrxD0HtieHhW0NCG7M536uHGOtJ95Ut2
+-->
+
+<h1>Oscylator </h1>
+
+<button onclick='context.resume()'>Start</button>
+<p class="mtoplg">Częstotliwość</p>
+<input type='range' max=2000 value=440 id='slider_frequency'>
+<p class="mtoplg">Wzmocnienie</p>
+<input type='range' max=1 step='any' value=0.2 id='slider_gain'>
+<!-- <p class="mtoplg">Typ fali dźwiękowej</p>
+<select id='slider_wave_type'>
+  <option value='sine'>Fala sinusoidalna</option>
+  <option value='square'>Fala kwadratowa</option>
+  <option value='sawtooth'>Fala piłokształtna</option>
+  <option value='triangle'>Fala trójkątna</option>
+</select> -->
+<div class="channels">
+  <input type="checkbox" name="lch" id="lch">
+  <label for="lch">Left channel</label>
+  <input type="checkbox" name="rch" id="rch">
+  <label for="rch">Right channel</label>
+</div>
+<div class="freq">
+  <div>
+    <label for="vol">Lower frequency</label> 
+    <input type="range" id="freqLow" name="vol" min="10" max="2000" value="10">
+    Value: <span id="freqLowVal"> </span>
+
+  </div>
+  <div>
+    <label for="vol">Upper frequency</label>
+    <input type="range" id="freqUp" name="vol" min="100" max="2000" value="10">
+    Value: <span id="freqUpVal"> </span>
+  </div>
+
+</div>
+
+
+<script>
+  // definiowanie zmiennych
+  const context = new AudioContext()
+  const gainL = new GainNode(context,{gain: 0.4 })
+  const gainR = new GainNode(context,{gain: 0.4 })
+  const gain = new GainNode(context,{gain: 0.4 })
+
+  const panner = context.createPanner()
+  const merger = context.createChannelMerger(2);
+  const oscillator_sin = context.createOscillator()
+  const oscillator_sqr = context.createOscillator()
+  const filter = context.createBiquadFilter()
+
+
+  const sin_split = context.createChannelSplitter(2)
+  const sqr_splitter = context.createChannelSplitter(2)
+
+
+
+
+
+  oscillator_sin.value ="sine"
+  oscillator_sqr.value ="square"
+
+  filter.type = "notch"
+
+  oscillator_sin.connect(sin_split)
+  oscillator_sqr.connect(sqr_splitter)
+
+  sin_split.connect(gainL, 0).connect(merger, 0, 0)
+  sin_split.connect(gainR, 1).connect(merger, 0, 1)
+
+  merger.connect(gain).connect(filter)
+
+  filter.connect(context.destination)
+
+
+  gainL.gain.value = Number(lch.value == "on")
+  gainR.gain.value = Number(rch.value == "on")
+
+
+  /* tworzenie grafu przepływu dźwięku
+  * źródłem dźwięku nie będzie już context.source lecz oscillator */
+  oscillator_sin.start()
+  oscillator_sqr.start()
+
+
+  // interakcje
+  slider_frequency.oninput = function() { oscillator_sin.frequency.value = this.value
+    oscillator_sqr.frequency.value = this.value
+    
+   }
+  slider_gain.oninput = function() { gain.gain.value = this.value }
+  // slider_wave_type.onchange = function() { oscillator.type = this.value }
+  
+  lch.onchange = () => {
+    gainL.gain.value = Number(lch.value == "on")
+  }
+  rch.onchange = () => { 
+    gainR.gain.value = Number(rch.value == "on")
+   }
+
+
+
+  let q_low = 10
+  let q_up = 10
+
+  const Q = (q_low, q_up) =>  {
+    return (q_up-q_low)/(q_up+q_low)/2
+  }
+
+  freqLow.oninput = () => {
+    q_low = Math.min(Number(freqLow.value), q_up)
+
+    filter.Q.value = Q(q_low, q_up)
+    freqLowVal.innerHTML = q_low
+  }
+
+  
+
+
+
+  freqUp.oninput = () => {
+    q_up = Math.max(Number(freqUp.value), q_low)
+    filter.Q.value = Q(q_low, q_up)
+    freqUpVal.innerHTML = q_up
+
+  }
+  
+  
+
+</script>
+</body>
+</html>

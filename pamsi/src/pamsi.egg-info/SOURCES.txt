@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+src/pamsi.egg-info/PKG-INFO
+src/pamsi.egg-info/SOURCES.txt
+src/pamsi.egg-info/dependency_links.txt
+src/pamsi.egg-info/requires.txt
+src/pamsi.egg-info/top_level.txt

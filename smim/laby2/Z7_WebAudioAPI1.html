@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <title>Osadzanie pliku audio na stronie www</title>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- <link rel="stylesheet" type="text/css" href="css/xxxxxxx.css" /> -->
+    <style>
+      .xd {
+      background-color: #33333333;
+      border-radius: 10px;
+      height: 500px;
+      flex-direction: column;
+      display: flex;
+      justify-content:center;
+      align-items: center;
+
+    }
+      .xd div {
+      display:flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 40px;
+      gap: 10px;
+      font-family: 'Sans'
+    }
+
+      body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #button_audio {
+      border-radius: 15px;
+      height: 50%;
+      background-color: white;
+      font-size: 50px;
+    }
+
+    </style>
+  </head>
+
+  <body style="padding: 20px;">
+
+  <!--
+   --- materiały o JS:
+  --- https://2ality.com/2025/08/learning-web-dev-toc.html
+  --- https://www.youtube.com/playlist?list=PLlrxD0HtieHhW0NCG7M536uHGOtJ95Ut2
+  -->
+
+    <h1>Osadzanie pliku audio na stronie www </h1>
+
+    <h2>Tutaj znajduje się plik audio. </h2>
+
+    <audio controls id="odtw_audio">
+      <source src="vlog-beat-background-349853.mp3" />
+      <source src="02.m4a" />
+      Przeglądarka nie może odtworzyć plików audio.
+    </audio>
+
+    <p style="margin: 40px;"></p>
+    <button id="button_audio" style="margin: 20px;" onclick="sterujAudio()">Steruj audio</button>
+    
+   <div class="xd">
+    <div style="margin-top: 20px;">
+      <label for="loudness_slider">Głośność:</label>
+      <input type="range" id="loudness_slider" min="0" max="2" step="0.01" value="0.1" />
+      <span id="loudness_value">0.1</span>
+    </div>
+
+    <div style="margin-top: 10px;">
+      <label for="tempo_slider">Tempo:</label>
+      <input type="range" id="tempo_slider" min="0.5" max="5" step="0.01" value="1" />
+      <span id="tempo_value">1</span>
+    </div>
+    
+    <div style="margin-top: 10px;">
+      <label for="LR_slider">LR:</label>
+      <input type="range" id="tempo_slider" min="0.5" max="1" step="0" value="0.5" />
+      <span id="tempo_value">1</span>
+    </div>
+    </div> 
+    <script>	
+	 /*
+	 Poniższa deklaracja nie jest potrzebna, gdyż JS automatycznie utworzy zmienną globalną o nazwie takiej jak wartość atrybutu id komponentu
+	 */
+    const odtw_audio = document.getElementById("odtw_audio");
+
+   const bgColor = document.querySelector(".xd")
+  
+
+	 const ac = new (window.AudioContext || window.webkitAudioContext)();
+	 const source = ac.createMediaElementSource(odtw_audio);
+   const splitter = ac.createChannelSplitter(2);
+   const merger = ac.createChannelMerger(2);
+   const gainNode = ac.createGain();
+   const gainNode2 = ac.createGain();
+  //  const dest = ac.createMediaStreamDestination();
+
+    gainNode.gain.setValueAtTime(0.5, ac.currentTime);
+    gainNode2.gain.setValueAtTime(0.5, ac.currentTime);
+
+    splitter.connect(gainNode, 0);
+    splitter.connect(gainNode2, 1)
+
+    source.connect(splitter);
+    
+
+    
+    // Reduce the volume of the left channel only
+    splitter.connect(gainNode, 0);
+    
+    // Connect the splitter back to the second input of the merger: we
+    // effectively swap the channels, here, reversing the stereo image.
+    gainNode.connect(merger, 0, 1);
+    splitter.connect(merger, 1, 0);
+    
+    source.connect(merger).connect(ac.destination);
+
+     const loudnessSlider = document.getElementById('loudness_slider');
+     const loudnessValueSpan = document.getElementById('loudness_value');
+     const tempoSlider = document.getElementById('tempo_slider');
+     const tempoValueSpan = document.getElementById('tempo_value');
+
+
+    
+    
+
+
+     loudnessSlider.addEventListener('input', () => {
+       gainNode.gain.value = loudnessSlider.value;
+       loudnessValueSpan.textContent = loudnessSlider.value;
+       bgColor.style.backgroundColor = `rgb(${50 + loudnessSlider.value*100}, ${33 + loudnessSlider.value*100}, 100)`
+       console.log(bgColor.style)
+     });
+
+     tempoSlider.addEventListener('input', () => {
+       odtw_audio.playbackRate = tempoSlider.value;
+       tempoValueSpan.textContent = tempoSlider.value;
+       bgColor.style.color = `rgb(${50 + tempoSlider.value*100}, ${33 + tempoSlider.value*100}, 100)`
+
+     });
+  
+      const sterujAudio = () => {
+        const button_audio = document.getElementById("button_audio");
+        
+        if (ac.state === 'suspended') {
+          ac.resume().then(() => {
+            console.log('AudioContext resumed!');
+            if (odtw_audio.paused) {
+              odtw_audio.play();
+            } else {
+              odtw_audio.pause();
+            }
+          });
+        } else {
+          if (odtw_audio.paused) {
+            odtw_audio.play();
+          } else {
+            odtw_audio.pause();
+          }
+        }
+      }
+    </script>
+
+   </body>
+</html>
